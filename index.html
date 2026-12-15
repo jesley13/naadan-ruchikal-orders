@@ -1,0 +1,145 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#6B141A" />
+  <meta name="description" content="Naadan Ruchikal Catering Order Management PWA – Orders, Kitchen, Packing, Dispatch, Calendar & Calculations." />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="Naadan Ruchikal" />
+  <title>Naadan Ruchikal – Catering Order Management</title>
+
+  <link rel="manifest" href="./manifest.json" />
+  <link rel="icon" type="image/png" sizes="192x192" href="./assets/icons/icon-192.png" />
+  <link rel="apple-touch-icon" sizes="180x180" href="./assets/icons/apple-touch-icon.png" />
+  <link rel="stylesheet" href="./css/styles.css" />
+</head>
+<body>
+  <div id="app-shell" class="app-shell">
+    <!-- Top App Header -->
+    <header class="app-header">
+      <div class="app-header__inner">
+        <a href="#dashboard" class="brand-link" aria-label="Naadan Ruchikal Home">
+          <img
+            src="./assets/naadan-ruchikal-logo.webp"
+            alt="Naadan Ruchikal Official Logo"
+            class="brand-logo"
+            width="254"
+            height="280"
+          />
+          <div class="brand-text">
+            <span class="brand-name">Naadan Ruchikal</span>
+            <span class="brand-sub">Catering Manager</span>
+          </div>
+        </a>
+
+        <div class="header-actions">
+          <span id="offline-badge" class="status-pill status-pill--offline hidden" aria-live="polite">
+            Offline
+          </span>
+          <span id="save-indicator" class="status-pill status-pill--idle" aria-live="polite">
+            Ready
+          </span>
+          <button type="button" id="btn-header-install" class="btn btn-gold btn-sm header-new-btn">
+            📲 Download App
+          </button>
+          <button type="button" id="btn-header-new-order" class="btn btn-primary btn-sm header-new-btn">
+            + New Order
+          </button>
+        </div>
+      </div>
+
+      <!-- Desktop/Tablet Top Navigation (shown >= 900px) -->
+      <nav class="desktop-nav" aria-label="Primary Navigation">
+        <div class="desktop-nav__inner">
+          <button type="button" class="nav-tab" data-route="dashboard">
+            <span class="nav-icon" aria-hidden="true">📊</span>
+            <span>Dashboard</span>
+          </button>
+          <button type="button" class="nav-tab" data-route="calendar">
+            <span class="nav-icon" aria-hidden="true">📅</span>
+            <span>Calendar</span>
+          </button>
+          <button type="button" class="nav-tab" data-route="orders">
+            <span class="nav-icon" aria-hidden="true">📋</span>
+            <span>Orders</span>
+          </button>
+          <button type="button" class="nav-tab" data-route="kitchen">
+            <span class="nav-icon" aria-hidden="true">🍲</span>
+            <span>Kitchen &amp; Packing</span>
+          </button>
+          <button type="button" class="nav-tab" data-route="settings">
+            <span class="nav-icon" aria-hidden="true">⚙️</span>
+            <span>Settings</span>
+          </button>
+        </div>
+      </nav>
+    </header>
+
+    <!-- Update Available Banner -->
+    <div id="sw-update-banner" class="update-banner hidden" role="status">
+      <span>A new version of Naadan Ruchikal is ready. Your saved orders stay intact.</span>
+      <button type="button" id="btn-sw-reload" class="btn btn-gold btn-sm">Update Now</button>
+    </div>
+
+    <!-- Main View Content -->
+    <main id="main-content" class="main-content" tabindex="-1">
+      <div class="loading-state">
+        <img src="./assets/naadan-ruchikal-logo.webp" alt="Naadan Ruchikal" class="loading-logo" />
+        <p>Loading local catering database...</p>
+      </div>
+    </main>
+
+    <!-- Mobile Sticky Bottom Navigation (shown < 900px) -->
+    <nav class="bottom-nav" aria-label="Mobile Navigation">
+      <button type="button" class="bottom-nav__item" data-route="dashboard">
+        <span class="bottom-nav__icon" aria-hidden="true">
+          <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="9" rx="1"/><rect x="14" y="3" width="7" height="5" rx="1"/><rect x="14" y="12" width="7" height="9" rx="1"/><rect x="3" y="16" width="7" height="5" rx="1"/></svg>
+        </span>
+        <span class="bottom-nav__label">Dashboard</span>
+      </button>
+      <button type="button" class="bottom-nav__item" data-route="calendar">
+        <span class="bottom-nav__icon" aria-hidden="true">
+          <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+        </span>
+        <span class="bottom-nav__label">Calendar</span>
+      </button>
+      <button type="button" class="bottom-nav__item" data-route="orders">
+        <span class="bottom-nav__icon" aria-hidden="true">
+          <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5H7a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-2"/><rect x="9" y="3" width="6" height="4" rx="1"/><line x1="9" y1="12" x2="15" y2="12"/><line x1="9" y1="16" x2="13" y2="16"/></svg>
+        </span>
+        <span class="bottom-nav__label">Orders</span>
+      </button>
+      <button type="button" class="bottom-nav__item" data-route="kitchen">
+        <span class="bottom-nav__icon" aria-hidden="true">
+          <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11h18"/><path d="M5 11a7 7 0 0 0 14 0"/><path d="M8 21h8"/><path d="M12 18v3"/><path d="M9 6c0-1 .5-2 1.5-2.5"/><path d="M14.5 6c0-1 .5-2 1.5-2.5"/></svg>
+        </span>
+        <span class="bottom-nav__label">Kitchen</span>
+      </button>
+      <button type="button" class="bottom-nav__item" data-route="settings">
+        <span class="bottom-nav__icon" aria-hidden="true">
+          <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.6.77 1.02 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+        </span>
+        <span class="bottom-nav__label">Settings</span>
+      </button>
+    </nav>
+  </div>
+
+  <!-- Toast Notifications -->
+  <div id="toast-container" class="toast-container" aria-live="polite"></div>
+
+  <!-- Dedicated Print Document Area -->
+  <section id="print-area" class="print-area" aria-hidden="true"></section>
+
+  <script src="./js/utils.js"></script>
+  <script src="./js/database.js"></script>
+  <script src="./js/dashboard.js"></script>
+  <script src="./js/orders.js"></script>
+  <script src="./js/calendar.js"></script>
+  <script src="./js/kitchen.js"></script>
+  <script src="./js/backup.js"></script>
+  <script src="./js/settings.js"></script>
+  <script src="./js/app.js"></script>
+</body>
+</html>
