@@ -122,6 +122,10 @@
     'Quantity',
     'Unit Cost',
     'Line Total',
+    'Production Unit Cost',
+    'Production Total',
+    'Profit',
+    'Margin %',
     'Cooked',
     'Packed',
     'Shipped'
@@ -152,24 +156,26 @@
       ];
 
       if (items.length === 0) {
-        rows.push([...baseCols, '', '', '', 0, 0, 0, 'No', 'No', 'No'].map(csvEscape).join(','));
+        rows.push([...baseCols, '', '', '', 0, 0, 0, 0, 0, 0, '0%', 'No', 'No', 'No'].map(csvEscape).join(','));
         continue;
       }
 
       for (const item of items) {
         const cat = catMap.get(item.categoryId);
-        const qty = toNonNegativeNumber(item.quantity, 0);
-        const unitCost = toNonNegativeNumber(item.unitCost, 0);
-        const lineTotal = Math.round(qty * unitCost * 100) / 100;
+        const fin = NR.utils.calculateItemFinancials(item);
         rows.push(
           [
             ...baseCols,
             cat?.name || 'Other Items',
             cat?.type || 'food',
             item.description,
-            qty,
-            unitCost,
-            lineTotal,
+            fin.qty,
+            fin.unitCost,
+            fin.quotedTotal,
+            fin.productionCost,
+            fin.prodTotal,
+            fin.profit,
+            `${fin.marginPct}%`,
             item.cooked ? 'Yes' : 'No',
             item.packed ? 'Yes' : 'No',
             item.shipped ? 'Yes' : 'No'
@@ -248,8 +254,9 @@
       const catName = valAt(row, 'Category Name');
       const qty = toNonNegativeNumber(valAt(row, 'Quantity'), 0);
       const unitCost = toNonNegativeNumber(valAt(row, 'Unit Cost'), 0);
+      const productionCost = toNonNegativeNumber(valAt(row, 'Production Unit Cost'), 0);
 
-      if (itemDesc || catName || qty > 0 || unitCost > 0) {
+      if (itemDesc || catName || qty > 0 || unitCost > 0 || productionCost > 0) {
         let cat = catName ? catByName.get(catName.toLowerCase()) : null;
         if (!cat && catName) {
           const catType = valAt(row, 'Category Type').toLowerCase() === 'supplies' ? 'supplies' : 'food';
@@ -267,6 +274,7 @@
           description: itemDesc,
           quantity: qty,
           unitCost,
+          productionCost,
           cooked,
           packed,
           shipped

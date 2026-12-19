@@ -7,6 +7,7 @@
 
   const NR = (root.NR = root.NR || {});
   const {
+    calculateItemFinancials,
     calculateOrderSummary,
     cloneData,
     computeNextItemStatus,
@@ -290,14 +291,20 @@
           ${order.contactNumber ? `<span>📞 ${escapeHtml(order.contactNumber)}</span>` : ''}
         </div>
 
-        <div class="order-card__metrics">
+        <div class="order-card__metrics" style="grid-template-columns:repeat(3,1fr);">
           <div>
             <div class="stat-tile__label">Total Food Qty</div>
             <div class="tabular" style="font-weight:800;">${formatQty(summary.foodTotalQty)}</div>
           </div>
           <div>
-            <div class="stat-tile__label">Order Value</div>
+            <div class="stat-tile__label">Quoted Value</div>
             <div class="tabular" style="font-weight:800;color:var(--maroon-dark);">${formatINR(summary.totalOrderValue)}</div>
+          </div>
+          <div>
+            <div class="stat-tile__label">Est. Profit</div>
+            <div class="tabular" style="font-weight:800;color:${summary.totalProfit < 0 ? 'var(--danger)' : 'var(--green-dark)'};">
+              ${formatINR(summary.totalProfit)} <span style="font-size:0.75rem;font-weight:600;">(${summary.profitMarginPct}%)</span>
+            </div>
           </div>
         </div>
 
@@ -734,6 +741,7 @@
             description: '',
             quantity: 1,
             unitCost: 0,
+            productionCost: 0,
             cooked: false,
             packed: false,
             shipped: false
@@ -786,10 +794,17 @@
                 item.quantity = toNonNegativeNumber(inputEl.value, 0);
               } else if (field === 'unitCost') {
                 item.unitCost = toNonNegativeNumber(inputEl.value, 0);
+              } else if (field === 'productionCost') {
+                item.productionCost = toNonNegativeNumber(inputEl.value, 0);
               }
-              const lineTotal = Math.round(toNonNegativeNumber(item.quantity, 0) * toNonNegativeNumber(item.unitCost, 0) * 100) / 100;
+              const fin = calculateItemFinancials(item);
               const totalEl = rowEl.querySelector('[data-item-line-total]');
-              if (totalEl) totalEl.textContent = formatINR(lineTotal);
+              if (totalEl) totalEl.textContent = formatINR(fin.quotedTotal);
+              const marginEl = rowEl.querySelector('[data-item-line-margin]');
+              if (marginEl) {
+                marginEl.className = `item-entry__margin ${getMarginClass(fin.profit, fin.prodTotal)}`;
+                marginEl.textContent = formatLineMarginText(fin);
+              }
               refreshSummaryAndCategoryHeader(item.categoryId);
               persistOrder(false);
             });
@@ -900,8 +915,9 @@
               <div>Item Description</div>
               <div class="item-grid-header__nums">
                 <div>Qty</div>
-                <div>Unit ₹</div>
-                <div style="text-align:right;">Total</div>
+                <div>Quoted ₹</div>
+                <div>Prod Cost ₹</div>
+                <div style="text-align:right;">Total &amp; Margin</div>
               </div>
               <div class="item-grid-header__statuses">
                 <div>Cooked</div>
@@ -924,10 +940,20 @@
     `;
   }
 
+  function getMarginClass(profit, prodTotal) {
+    if (profit < 0) return 'item-entry__margin--neg';
+    if (profit > 0 && prodTotal > 0) return 'item-entry__margin--pos';
+    if (profit > 0) return 'item-entry__margin--pos';
+    return 'item-entry__margin--neutral';
+  }
+
+  function formatLineMarginText(fin) {
+    const sign = fin.profit > 0 ? '+' : '';
+    return `Cost: ${formatINR(fin.prodTotal)} • Profit: ${sign}${formatINR(fin.profit)} (${fin.marginPct}%)`;
+  }
+
   function renderItemEntryHtml(item) {
-    const qty = toNonNegativeNumber(item.quantity, 0);
-    const unitCost = toNonNegativeNumber(item.unitCost, 0);
-    const lineTotal = Math.round(qty * unitCost * 100) / 100;
+    const fin = calculateItemFinancials(item);
     const isCompleted = item.cooked && item.packed && item.shipped;
 
     const checkHtml = (field, label, checked, locked) => `
@@ -964,7 +990,7 @@
             />
           </div>
           <div>
-            <span class="item-entry__field-label">Unit Cost (₹)</span>
+            <span class="item-entry__field-label">Quoted Price (₹)</span>
             <input
               type="number"
               min="0"
@@ -975,9 +1001,24 @@
               value="${item.unitCost === 0 ? '0' : item.unitCost}"
             />
           </div>
+          <div>
+            <span class="item-entry__field-label">Material / Prod Cost (₹)</span>
+            <input
+              type="number"
+              min="0"
+              step="any"
+              inputmode="decimal"
+              class="form-control tabular"
+              data-item-field="productionCost"
+              value="${fin.productionCost === 0 ? '0' : fin.productionCost}"
+            />
+          </div>
           <div class="item-entry__total-box">
-            <span class="item-entry__field-label">Total</span>
-            <span class="item-entry__total-val" data-item-line-total>${formatINR(lineTotal)}</span>
+            <span class="item-entry__field-label">Quoted Total &amp; Margin</span>
+            <span class="item-entry__total-val" data-item-line-total>${formatINR(fin.quotedTotal)}</span>
+            <span class="item-entry__margin ${getMarginClass(fin.profit, fin.prodTotal)}" data-item-line-margin>
+              ${formatLineMarginText(fin)}
+            </span>
           </div>
         </div>
 
@@ -1049,20 +1090,36 @@
           </div>
 
           <div style="border-top:1px solid var(--border);padding-top:10px;">
-            <h3 class="section-heading" style="font-size:0.9rem;">FINANCIAL SUMMARY</h3>
+            <h3 class="section-heading" style="font-size:0.9rem;">FINANCIAL &amp; MARGIN SUMMARY</h3>
             ${
               summary.categoryBreakdown.length === 0
                 ? `<p class="form-hint" style="margin:0 0 8px;">No items added yet.</p>`
                 : `
               <ul style="margin:0 0 10px;padding-left:18px;font-size:0.86rem;">
                 ${summary.categoryBreakdown
-                  .map((c) => `<li>${escapeHtml(c.name)}: <strong class="tabular">${formatINR(c.totalValue)}</strong></li>`)
+                  .map(
+                    (c) => `
+                  <li>
+                    ${escapeHtml(c.name)}: <strong class="tabular">${formatINR(c.totalValue)}</strong>
+                    <span class="form-hint tabular">
+                      (Cost: ${formatINR(c.totalProductionCost)} • Profit: ${formatINR(c.totalProfit)}, ${c.marginPct}%)
+                    </span>
+                  </li>`
+                  )
                   .join('')}
               </ul>
             `
             }
-            <div style="font-size:1.15rem;font-weight:800;color:var(--maroon-dark);" class="tabular">
-              Total Order Value: ${formatINR(summary.totalOrderValue)}
+            <div style="display:flex;flex-direction:column;gap:4px;">
+              <div style="font-size:1.12rem;font-weight:800;color:var(--maroon-dark);" class="tabular">
+                Total Quoted Value: ${formatINR(summary.totalOrderValue)}
+              </div>
+              <div style="font-size:0.92rem;font-weight:700;color:var(--text-muted);" class="tabular">
+                Total Material / Prod Cost: ${formatINR(summary.totalProductionCost)}
+              </div>
+              <div style="font-size:1.05rem;font-weight:800;color:${summary.totalProfit < 0 ? 'var(--danger)' : 'var(--green-dark)'};" class="tabular">
+                Estimated Profit: ${summary.totalProfit > 0 ? '+' : ''}${formatINR(summary.totalProfit)} (Margin: ${summary.profitMarginPct}%)
+              </div>
             </div>
           </div>
         </div>

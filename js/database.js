@@ -307,6 +307,9 @@
               unitCost: Number.isFinite(Number(item?.unitCost)) && Number(item?.unitCost) >= 0
                 ? Math.round(Number(item.unitCost) * 100) / 100
                 : 0,
+              productionCost: Number.isFinite(Number(item?.productionCost)) && Number(item?.productionCost) >= 0
+                ? Math.round(Number(item.productionCost) * 100) / 100
+                : 0,
               cooked,
               packed,
               shipped

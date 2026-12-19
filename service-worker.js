@@ -4,7 +4,7 @@
  * and is never touched or cleared during service worker updates.
  */
 
-const CACHE_VERSION = 'v1.0.2';
+const CACHE_VERSION = 'v1.0.3';
 const CACHE_NAME = `naadan-ruchikal-shell-${CACHE_VERSION}`;
 
 const APP_SHELL_ASSETS = [

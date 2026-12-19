@@ -57,6 +57,7 @@
     };
 
     let totalOrderValue = 0;
+    let totalProductionCost = 0;
     let ordersInProgress = 0;
 
     for (const order of activeFiltered) {
@@ -76,6 +77,7 @@
       supplies.other += s.suppliesByBucket.other;
 
       totalOrderValue += s.totalOrderValue;
+      totalProductionCost += s.totalProductionCost;
 
       const totalItemsQty = s.foodTotalQty + s.suppliesTotalQty;
       const totalShippedQty = s.foodShippedQty + s.suppliesShippedQty;
@@ -135,6 +137,11 @@
       },
       financial: {
         totalOrderValue: round2(totalOrderValue),
+        totalProductionCost: round2(totalProductionCost),
+        totalProfit: round2(totalOrderValue - totalProductionCost),
+        profitMarginPct: totalOrderValue > 0
+          ? Math.round(((totalOrderValue - totalProductionCost) / totalOrderValue) * 1000) / 10
+          : 0,
         upcomingConfirmedOrderValue: round2(upcomingConfirmedOrderValue),
         ordersInProgress
       },
@@ -319,11 +326,20 @@
       </section>
 
       <section class="card">
-        <h2 class="section-heading">Financial Summary</h2>
+        <h2 class="section-heading">Financial &amp; Margin Summary</h2>
         <div class="stats-grid">
           <div class="stat-tile stat-tile--maroon">
-            <div class="stat-tile__label">Total Order Value (Filtered)</div>
+            <div class="stat-tile__label">Total Quoted Value (Filtered)</div>
             <div class="stat-tile__value">${formatINR(financial.totalOrderValue)}</div>
+          </div>
+          <div class="stat-tile">
+            <div class="stat-tile__label">Material / Prod Cost</div>
+            <div class="stat-tile__value">${formatINR(financial.totalProductionCost)}</div>
+          </div>
+          <div class="stat-tile ${financial.totalProfit < 0 ? '' : 'stat-tile--green'}">
+            <div class="stat-tile__label">Estimated Profit</div>
+            <div class="stat-tile__value" style="color:${financial.totalProfit < 0 ? 'var(--danger)' : 'var(--green-dark)'};">${formatINR(financial.totalProfit)}</div>
+            <div class="stat-tile__sub">Margin: ${financial.profitMarginPct}%</div>
           </div>
           <div class="stat-tile stat-tile--green">
             <div class="stat-tile__label">Upcoming Confirmed Value</div>

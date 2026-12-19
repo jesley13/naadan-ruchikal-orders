@@ -6,7 +6,7 @@
   'use strict';
 
   const NR = (root.NR = root.NR || {});
-  const APP_VERSION = '1.0.2';
+  const APP_VERSION = '1.0.3';
 
   function generateId(prefix = 'id') {
     if (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function') {
@@ -199,6 +199,17 @@
     return { valid: false, reason: 'Unknown status field.', status: { cooked, packed, shipped } };
   }
 
+  function calculateItemFinancials(item) {
+    const qty = toNonNegativeNumber(item?.quantity, 0);
+    const unitCost = toNonNegativeNumber(item?.unitCost, 0);
+    const productionCost = toNonNegativeNumber(item?.productionCost, 0);
+    const quotedTotal = Math.round(qty * unitCost * 100) / 100;
+    const prodTotal = Math.round(qty * productionCost * 100) / 100;
+    const profit = Math.round((quotedTotal - prodTotal) * 100) / 100;
+    const marginPct = quotedTotal > 0 ? Math.round((profit / quotedTotal) * 1000) / 10 : 0;
+    return { qty, unitCost, productionCost, quotedTotal, prodTotal, profit, marginPct };
+  }
+
   function calculateOrderSummary(order, categoriesInput) {
     const catMap = categoriesInput instanceof Map
       ? categoriesInput
@@ -212,6 +223,7 @@
     let foodPackedQty = 0;
     let foodShippedQty = 0;
     let foodTotalValue = 0;
+    let foodProductionCost = 0;
 
     let suppliesEntryCount = 0;
     let suppliesTotalQty = 0;
@@ -219,6 +231,7 @@
     let suppliesPackedQty = 0;
     let suppliesShippedQty = 0;
     let suppliesTotalValue = 0;
+    let suppliesProductionCost = 0;
 
     const suppliesByBucket = {
       plates: 0,
@@ -231,9 +244,7 @@
     const categoryTotalsMap = new Map();
 
     for (const item of items) {
-      const qty = toNonNegativeNumber(item.quantity, 0);
-      const unitCost = toNonNegativeNumber(item.unitCost, 0);
-      const lineTotal = Math.round(qty * unitCost * 100) / 100;
+      const { qty, quotedTotal: lineTotal, prodTotal: lineProdTotal } = calculateItemFinancials(item);
       const cat = catMap.get(item.categoryId);
       const type = cat?.type === 'supplies' ? 'supplies' : 'food';
       const catName = cat?.name || 'Uncategorised';
@@ -247,13 +258,21 @@
           sortOrder,
           itemCount: 0,
           totalQty: 0,
-          totalValue: 0
+          totalValue: 0,
+          totalProductionCost: 0,
+          totalProfit: 0,
+          marginPct: 0
         });
       }
       const catBucket = categoryTotalsMap.get(item.categoryId);
       catBucket.itemCount += 1;
       catBucket.totalQty = Math.round((catBucket.totalQty + qty) * 1000) / 1000;
       catBucket.totalValue = Math.round((catBucket.totalValue + lineTotal) * 100) / 100;
+      catBucket.totalProductionCost = Math.round((catBucket.totalProductionCost + lineProdTotal) * 100) / 100;
+      catBucket.totalProfit = Math.round((catBucket.totalValue - catBucket.totalProductionCost) * 100) / 100;
+      catBucket.marginPct = catBucket.totalValue > 0
+        ? Math.round((catBucket.totalProfit / catBucket.totalValue) * 1000) / 10
+        : 0;
 
       if (type === 'food') {
         foodEntryCount += 1;
@@ -262,6 +281,7 @@
         if (item.packed) foodPackedQty += qty;
         if (item.shipped) foodShippedQty += qty;
         foodTotalValue += lineTotal;
+        foodProductionCost += lineProdTotal;
       } else {
         suppliesEntryCount += 1;
         suppliesTotalQty += qty;
@@ -269,6 +289,7 @@
         if (item.packed) suppliesPackedQty += qty;
         if (item.shipped) suppliesShippedQty += qty;
         suppliesTotalValue += lineTotal;
+        suppliesProductionCost += lineProdTotal;
 
         const lower = catName.toLowerCase();
         if (item.categoryId === 'cat_plates' || lower.includes('plate')) {
@@ -304,6 +325,11 @@
     );
 
     const totalOrderValue = roundMoney(foodTotalValue + suppliesTotalValue);
+    const totalProductionCost = roundMoney(foodProductionCost + suppliesProductionCost);
+    const totalProfit = roundMoney(totalOrderValue - totalProductionCost);
+    const profitMarginPct = totalOrderValue > 0
+      ? Math.round((totalProfit / totalOrderValue) * 1000) / 10
+      : 0;
 
     return {
       foodEntryCount,
@@ -318,12 +344,16 @@
       packingPct: pct(foodPackedQty, foodTotalQty),
       dispatchPct: pct(foodShippedQty, foodTotalQty),
       foodTotalValue: roundMoney(foodTotalValue),
+      foodProductionCost: roundMoney(foodProductionCost),
+      foodProfit: roundMoney(foodTotalValue - foodProductionCost),
       suppliesEntryCount,
       suppliesTotalQty: roundQty(suppliesTotalQty),
       suppliesCookedQty: roundQty(suppliesCookedQty),
       suppliesPackedQty: roundQty(suppliesPackedQty),
       suppliesShippedQty: roundQty(suppliesShippedQty),
       suppliesTotalValue: roundMoney(suppliesTotalValue),
+      suppliesProductionCost: roundMoney(suppliesProductionCost),
+      suppliesProfit: roundMoney(suppliesTotalValue - suppliesProductionCost),
       suppliesByBucket: {
         plates: roundQty(suppliesByBucket.plates),
         glasses: roundQty(suppliesByBucket.glasses),
@@ -332,7 +362,10 @@
         other: roundQty(suppliesByBucket.other)
       },
       categoryBreakdown,
-      totalOrderValue
+      totalOrderValue,
+      totalProductionCost,
+      totalProfit,
+      profitMarginPct
     };
   }
 
@@ -550,6 +583,7 @@
     getDateRangeBounds,
     isDateInRange,
     computeNextItemStatus,
+    calculateItemFinancials,
     calculateOrderSummary,
     downloadOrShareFile,
     showToast,
